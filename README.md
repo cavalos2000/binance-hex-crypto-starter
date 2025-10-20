@@ -58,7 +58,7 @@ graph LR
     API --> AccountSvc[Account Service]
     API --> MarketSvc[Market Data Service]
     AIAssistant --> OrderSvc
-    {OrderSvc,AccountSvc,MarketSvc} --> BinanceTestnet[(Binance Spot Testnet)]
+    OrderSvc & AccountSvc & MarketSvc --> BinanceTestnet[(Binance Spot Testnet)]
 ```
 
 ## Prerequisites
