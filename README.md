@@ -1,89 +1,126 @@
 # Binance Hex Crypto Starter
 
-Microservicios en Java 21 + Spring Boot 3 (WebFlux, MongoDB, Hexagonal) para operar contra **Binance Spot Testnet** y un asistente de IA sobre Spring AI.
+Java 21 microservices built with Spring Boot 3 (WebFlux, MongoDB, Hexagonal architecture) to interact with the **Binance Spot Testnet** and expose an AI assistant on top of Spring AI.
 
-## Módulos principales
-- `api-gateway`: entrada única, realiza service discovery vía Eureka y expone Swagger agregado.
-- `order-service`: envía órdenes firmadas a Binance (place/test/cancel/list).
-- `account-service`: consulta balances y los cachea en Mongo.
-- `marketdata-service`: REST + SSE hacia Binance (REST públicos y streams).
-- `ai-assistant-service`: punto de entrada para el asistente (usa Spring AI).
-- `binance-client-starter`: starter compartido con WebClient firmado HMAC.
-- `observability`: configuración de Prometheus, Tempo y Grafana.
-- `eureka-service`: servidor de registro para los microservicios.
+## Modules
+- `api-gateway`: single entry point, handles Eureka discovery, and serves aggregated Swagger.
+- `order-service`: signs and submits spot orders to Binance (place/test/cancel/list).
+- `account-service`: retrieves balances and caches them in MongoDB.
+- `marketdata-service`: proxies Binance REST + streams (SSE) for market data.
+- `ai-assistant-service`: exposes the AI assistant endpoints (Spring AI).
+- `binance-client-starter`: shared starter with HMAC-signed WebClient.
+- `observability`: Prometheus, Tempo, and Grafana configuration.
+- `eureka-service`: service registry for discovery.
 
----
+## Class Diagram
+```mermaid
+classDiagram
+    class ApiGateway
+    class OrderService
+    class AccountBalanceService
+    class MarketDataService
+    class AiAssistantService
+    class BinanceClientStarter
+    class EurekaService
+    class QueryAccountBalancesUseCase
 
-## Requisitos
+    ApiGateway --> OrderService : routes
+    ApiGateway --> AccountBalanceService : routes
+    ApiGateway --> MarketDataService : routes
+    AiAssistantService --> OrderService : delegates
+    AccountBalanceService ..|> QueryAccountBalancesUseCase
+    OrderService --> BinanceClientStarter : uses
+    AccountBalanceService --> BinanceClientStarter : uses
+    MarketDataService --> BinanceClientStarter : uses
+    OrderService --> EurekaService : discovers
+    AccountBalanceService --> EurekaService : discovers
+    MarketDataService --> EurekaService : discovers
+```
+
+## Use Case Diagram
+```mermaid
+graph LR
+    Trader((Trader)) ---|Places orders| UCPlace[Place/Test Orders]
+    Trader ---|Checks status| UCStatus[Check Order Status]
+    Trader ---|Cancels orders| UCCancel[Cancel Orders]
+    Trader ---|Reviews balances| UCBalance[View Account Balances]
+    Trader ---|Gets market data| UCMarket[Consume Market Data]
+    Trader ---|Talks to assistant| UCAI[Interact with AI Assistant]
+
+    UCPlace --> API[API Gateway]
+    UCStatus --> API
+    UCCancel --> API
+    UCBalance --> API
+    UCMarket --> API
+    UCAI --> AIAssistant[AI Assistant Service]
+
+    API --> OrderSvc[Order Service]
+    API --> AccountSvc[Account Service]
+    API --> MarketSvc[Market Data Service]
+    AIAssistant --> OrderSvc
+    {OrderSvc,AccountSvc,MarketSvc} --> BinanceTestnet[(Binance Spot Testnet)]
+```
+
+## Prerequisites
 - Java 21
 - Maven 3.9+
-- Docker y Docker Compose
+- Docker and Docker Compose
 
----
-
-## Configuración de secretos
-1. Copia el ejemplo y edítalo:
+## Configure Secrets
+1. Copy the sample file and customize it:
    ```bash
    cp .env.example .env.local
    ```
-2. Completa en `.env.local`:
+2. Fill `.env.local` with your keys:
    ```text
-   BINANCE_API_KEY=tu_api_key_de_testnet
-   BINANCE_API_SECRET=tu_api_secret_de_testnet
-   OPENAI_API_KEY=tu_api_key_de_openai
+   BINANCE_API_KEY=<your_testnet_api_key>
+   BINANCE_API_SECRET=<your_testnet_api_secret>
+   OPENAI_API_KEY=<your_openai_api_key>
    ```
-3. El `.env.example` puede versionarse; **no subas** el archivo con tus claves reales.
+3. Commit `.env.example`, but **never** commit files with real secrets.
 
----
-
-## Build del proyecto
+## Build the Project
 ```bash
 mvn -T 1C -DskipTests clean package
 ```
 
----
-
-## Levantar todo el stack con Docker
+## Start the Full Stack with Docker
 ```bash
-# Usa .env.local por defecto
+# Uses .env.local by default
 ./scripts/start-stack.sh
 
-# O bien especifica otro archivo de entorno
+# Or provide a different env file
 ./scripts/start-stack.sh --env-file prod.env
 ```
 
-Esto ejecuta `docker compose --env-file <archivo> up -d` y levanta:
+The script runs `docker compose --env-file <file> up -d` and starts:
 - MongoDB (`localhost:27017`)
 - Eureka (`http://localhost:8761`)
-- Gateway (`http://localhost:8085`)
-- order/account/marketdata services (puertos 8082/8083/8081)
-- AI assistant (8084)
-- Observabilidad: Prometheus (9090), Tempo (3200), Grafana (3000)
+- API Gateway (`http://localhost:8085`)
+- Order / Account / Market Data services (ports 8082/8083/8081)
+- AI Assistant (`http://localhost:8084`)
+- Observability: Prometheus (9090), Tempo (3200), Grafana (3000)
 
-Para detenerlos:
+To stop everything:
 ```bash
 docker compose down
 ```
 
----
-
-## Swagger & Documentación
-Swagger agregado (vía API Gateway):
+## Swagger & Documentation
+Aggregated Swagger via API Gateway:
 - UI: `http://localhost:8085/swagger-ui.html`
-- Entradas disponibles en el selector:
-  - `API Gateway` (propio)
+- Available specs from the selector:
+  - `API Gateway`
   - `Account Service`
   - `Order Service`
   - `Market Data Service`
   - `AI Assistant Service`
 
-Cada spec también está disponible en `http://localhost:8085/docs/<servicio>`, por ejemplo: `http://localhost:8085/docs/order-service`.
+Each spec is also exposed under `http://localhost:8085/docs/<service>`, for example `http://localhost:8085/docs/order-service`.
 
----
+## Typical Flows (via API Gateway)
 
-## Flujos típicos (mediante API Gateway)
-
-### 1. Probar una orden (test order)
+### 1. Test an order
 ```bash
 curl -X POST http://localhost:8085/orders/test \
   -H 'Content-Type: application/json' \
@@ -94,72 +131,64 @@ curl -X POST http://localhost:8085/orders/test \
         "quantity": "0.001"
       }'
 ```
-- El `order-service` genera internamente un `clientOrderId` único, lo envía a Binance y lo devuelve en la respuesta.
-- Cambia `/orders/test` por `/orders` para enviar una orden real a Testnet.
+- `order-service` generates a unique `clientOrderId`, sends it to Binance, and returns the ID in the response.
+- Switch `/orders/test` to `/orders` to place a live order on Testnet.
 
-### 2. Consultar el estado de una orden
+### 2. Check order status
 ```bash
 curl -G http://localhost:8085/orders \
   --data-urlencode 'symbol=BTCUSDT' \
-  --data-urlencode 'origClientOrderId=<el_clientOrderId_devuelto>'
+  --data-urlencode 'origClientOrderId=<clientOrderId>'
 ```
 
-### 3. Cancelar una orden
+### 3. Cancel an order
 ```bash
 curl -X DELETE http://localhost:8085/orders \
   -H 'Content-Type: application/json' \
   -d '{
         "symbol": "BTCUSDT",
-        "origClientOrderId": "<el_clientOrderId_devuelto>"
+        "origClientOrderId": "<clientOrderId>"
       }'
 ```
 
-### 4. Obtener balances
+### 4. Retrieve balances
 ```bash
 curl http://localhost:8085/accounts/balances
 ```
-- Devuelve los balances en cache; si Binance está disponible, refresca y almacena un snapshot en Mongo.
+- Returns cached balances; if Binance is reachable it refreshes and persists a Mongo snapshot.
 
----
-
-## Ejemplo con el asistente de IA
-El asistente continúa escuchando en `http://localhost:8084/ai/commands` (no pasa por el gateway).
+## Example with the AI Assistant
+The assistant listens directly on `http://localhost:8084/ai/commands` (it bypasses the gateway).
 
 ```bash
 curl -X POST http://localhost:8084/ai/commands \
   -H 'Content-Type: application/json' \
   -d '{
-        "message": "Coloca una orden límite de compra de 0.001 BTCUSDT a 60000"
+        "message": "Place a limit buy order of 0.001 BTCUSDT at 60000"
       }'
 ```
-- El servicio traduce el mensaje a un comando estructurado y envía la orden vía `order-service`.
-- El `clientOrderId` generado por `order-service` se incluye en la respuesta del asistente (bajo `payload.response`).
+- The assistant translates the message into a structured command and dispatches it via `order-service`.
+- The `clientOrderId` generated by `order-service` is included in the assistant response (`payload.response`).
 
----
-
-## Observabilidad
+## Observability
 - **Prometheus**: `http://localhost:9090`
-- **Grafana**: `http://localhost:3000` (usuario/contraseña por defecto `admin/admin`)
-- **Tempo**: expuesto en `http://localhost:3200` para trazas (se visualizan desde Grafana)
+- **Grafana**: `http://localhost:3000` (default credentials `admin/admin`)
+- **Tempo**: `http://localhost:3200` for traces (visualized from Grafana)
 
----
-
-## Ejecutar servicios individualmente
-1. Levanta MongoDB y Eureka (con Docker o instalados localmente).
-2. Exporta los mismos secretos en tu entorno (`BINANCE_API_KEY`, `BINANCE_API_SECRET`, `OPENAI_API_KEY`).
-3. Arranca cada microservicio:
+## Run Services Individually
+1. Start MongoDB and Eureka (via Docker or local installs).
+2. Export the same secrets into your shell (`BINANCE_API_KEY`, `BINANCE_API_SECRET`, `OPENAI_API_KEY`).
+3. Launch each microservice:
    ```bash
-   mvn -pl <modulo> spring-boot:run \
+   mvn -pl <module> spring-boot:run \
      -Dspring-boot.run.jvmArguments="\
-       -DSERVER_PORT=<puerto> \
+       -DSERVER_PORT=<port> \
        -DSpring.data.mongodb.uri=mongodb://localhost:27017/crypto \
        -DEUREKA_SERVER_URL=http://localhost:8761/eureka/"
    ```
-   Ajusta `<modulo>` y `<puerto>` según corresponda. Para el AI assistant añade `-DOPENAI_API_KEY=...`.
+   Replace `<module>` and `<port>` accordingly. For the AI assistant add `-DOPENAI_API_KEY=...`.
 
----
-
-## Referencias
+## References
 - [Binance Spot Testnet](https://testnet.binance.vision/)
 - [Springdoc OpenAPI](https://springdoc.org/)
 - [Spring AI](https://docs.spring.io/spring-ai/)
