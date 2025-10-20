@@ -39,3 +39,4 @@ jacoco.exec
 *.swp
 *.swo
 *~
+.vscode/
