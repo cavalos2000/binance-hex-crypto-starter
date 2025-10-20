@@ -1,93 +1,165 @@
-# binance-hex-crypto-starter
+# Binance Hex Crypto Starter
 
+Microservicios en Java 21 + Spring Boot 3 (WebFlux, MongoDB, Hexagonal) para operar contra **Binance Spot Testnet** y un asistente de IA sobre Spring AI.
 
+## Módulos principales
+- `api-gateway`: entrada única, realiza service discovery vía Eureka y expone Swagger agregado.
+- `order-service`: envía órdenes firmadas a Binance (place/test/cancel/list).
+- `account-service`: consulta balances y los cachea en Mongo.
+- `marketdata-service`: REST + SSE hacia Binance (REST públicos y streams).
+- `ai-assistant-service`: punto de entrada para el asistente (usa Spring AI).
+- `binance-client-starter`: starter compartido con WebClient firmado HMAC.
+- `observability`: configuración de Prometheus, Tempo y Grafana.
+- `eureka-service`: servidor de registro para los microservicios.
 
-## Getting started
+---
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+## Requisitos
+- Java 21
+- Maven 3.9+
+- Docker y Docker Compose
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+---
 
-## Add your files
+## Configuración de secretos
+1. Copia el ejemplo y edítalo:
+   ```bash
+   cp .env.example .env.local
+   ```
+2. Completa en `.env.local`:
+   ```text
+   BINANCE_API_KEY=tu_api_key_de_testnet
+   BINANCE_API_SECRET=tu_api_secret_de_testnet
+   OPENAI_API_KEY=tu_api_key_de_openai
+   ```
+3. El `.env.example` puede versionarse; **no subas** el archivo con tus claves reales.
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+---
 
+## Build del proyecto
+```bash
+mvn -T 1C -DskipTests clean package
 ```
-cd existing_repo
-git remote add origin https://gitlab.com/cavalos_2000/binance-hex-crypto-starter.git
-git branch -M main
-git push -uf origin main
+
+---
+
+## Levantar todo el stack con Docker
+```bash
+# Usa .env.local por defecto
+./scripts/start-stack.sh
+
+# O bien especifica otro archivo de entorno
+./scripts/start-stack.sh --env-file prod.env
 ```
 
-## Integrate with your tools
+Esto ejecuta `docker compose --env-file <archivo> up -d` y levanta:
+- MongoDB (`localhost:27017`)
+- Eureka (`http://localhost:8761`)
+- Gateway (`http://localhost:8085`)
+- order/account/marketdata services (puertos 8082/8083/8081)
+- AI assistant (8084)
+- Observabilidad: Prometheus (9090), Tempo (3200), Grafana (3000)
 
-- [ ] [Set up project integrations](https://gitlab.com/cavalos_2000/binance-hex-crypto-starter/-/settings/integrations)
+Para detenerlos:
+```bash
+docker compose down
+```
 
-## Collaborate with your team
+---
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+## Swagger & Documentación
+Swagger agregado (vía API Gateway):
+- UI: `http://localhost:8085/swagger-ui.html`
+- Entradas disponibles en el selector:
+  - `API Gateway` (propio)
+  - `Account Service`
+  - `Order Service`
+  - `Market Data Service`
+  - `AI Assistant Service`
 
-## Test and Deploy
+Cada spec también está disponible en `http://localhost:8085/docs/<servicio>`, por ejemplo: `http://localhost:8085/docs/order-service`.
 
-Use the built-in continuous integration in GitLab.
+---
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+## Flujos típicos (mediante API Gateway)
 
-***
+### 1. Probar una orden (test order)
+```bash
+curl -X POST http://localhost:8085/orders/test \
+  -H 'Content-Type: application/json' \
+  -d '{
+        "symbol": "BTCUSDT",
+        "side": "BUY",
+        "type": "MARKET",
+        "quantity": "0.001"
+      }'
+```
+- El `order-service` genera internamente un `clientOrderId` único, lo envía a Binance y lo devuelve en la respuesta.
+- Cambia `/orders/test` por `/orders` para enviar una orden real a Testnet.
 
-# Editing this README
+### 2. Consultar el estado de una orden
+```bash
+curl -G http://localhost:8085/orders \
+  --data-urlencode 'symbol=BTCUSDT' \
+  --data-urlencode 'origClientOrderId=<el_clientOrderId_devuelto>'
+```
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+### 3. Cancelar una orden
+```bash
+curl -X DELETE http://localhost:8085/orders \
+  -H 'Content-Type: application/json' \
+  -d '{
+        "symbol": "BTCUSDT",
+        "origClientOrderId": "<el_clientOrderId_devuelto>"
+      }'
+```
 
-## Suggestions for a good README
+### 4. Obtener balances
+```bash
+curl http://localhost:8085/accounts/balances
+```
+- Devuelve los balances en cache; si Binance está disponible, refresca y almacena un snapshot en Mongo.
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+---
 
-## Name
-Choose a self-explaining name for your project.
+## Ejemplo con el asistente de IA
+El asistente continúa escuchando en `http://localhost:8084/ai/commands` (no pasa por el gateway).
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+```bash
+curl -X POST http://localhost:8084/ai/commands \
+  -H 'Content-Type: application/json' \
+  -d '{
+        "message": "Coloca una orden límite de compra de 0.001 BTCUSDT a 60000"
+      }'
+```
+- El servicio traduce el mensaje a un comando estructurado y envía la orden vía `order-service`.
+- El `clientOrderId` generado por `order-service` se incluye en la respuesta del asistente (bajo `payload.response`).
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+---
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+## Observabilidad
+- **Prometheus**: `http://localhost:9090`
+- **Grafana**: `http://localhost:3000` (usuario/contraseña por defecto `admin/admin`)
+- **Tempo**: expuesto en `http://localhost:3200` para trazas (se visualizan desde Grafana)
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+---
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+## Ejecutar servicios individualmente
+1. Levanta MongoDB y Eureka (con Docker o instalados localmente).
+2. Exporta los mismos secretos en tu entorno (`BINANCE_API_KEY`, `BINANCE_API_SECRET`, `OPENAI_API_KEY`).
+3. Arranca cada microservicio:
+   ```bash
+   mvn -pl <modulo> spring-boot:run \
+     -Dspring-boot.run.jvmArguments="\
+       -DSERVER_PORT=<puerto> \
+       -DSpring.data.mongodb.uri=mongodb://localhost:27017/crypto \
+       -DEUREKA_SERVER_URL=http://localhost:8761/eureka/"
+   ```
+   Ajusta `<modulo>` y `<puerto>` según corresponda. Para el AI assistant añade `-DOPENAI_API_KEY=...`.
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+---
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+## Referencias
+- [Binance Spot Testnet](https://testnet.binance.vision/)
+- [Springdoc OpenAPI](https://springdoc.org/)
+- [Spring AI](https://docs.spring.io/spring-ai/)

@@ -1,0 +1,9 @@
+global:
+  scrape_interval: 5s
+scrape_configs:
+  - job_name: 'spring-apps'
+    static_configs:
+      - targets: ['order-service:8080','marketdata-service:8080','account-service:8080']
+  - job_name: 'otel-collector'
+    static_configs:
+      - targets: ['otel-collector:9464']

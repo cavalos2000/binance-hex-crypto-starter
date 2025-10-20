@@ -1,0 +1,41 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    //  {
+    //   "type": "java",
+    //   "name": "Debug order-service",
+    //   "request": "launch",
+    //   "mainClass": "dev.crypto.order.OrderApplication",
+    //   "projectName": "order-service",
+    //   "vmArgs": "-Dspring.profiles.active=default",
+    //   "cwd": "${workspaceFolder}/order-service"
+    //   }
+    // {
+    //   "type": "java",
+    //   "name": "Debug account-service",
+    //   "request": "launch",
+    //   "mainClass": "dev.crypto.account.AccountApplication",
+    //   "projectName": "account-service",
+    //   "vmArgs": "-Dspring.profiles.active=default",
+    //   "cwd": "${workspaceFolder}/account-service"
+    // },
+    /*  {
+       "type": "java",
+       "name": "Debug marketdata-service",
+       "request": "launch",
+       "mainClass": "dev.crypto.marketdata.MarketDataApplication",
+       "projectName": "marketdata-service",
+       "vmArgs": "-Dspring.profiles.active=default",
+       "cwd": "${workspaceFolder}/marketdata-service"
+     }  */
+     {
+       "type": "java",
+       "name": "Debug ai-assistant-service",
+       "request": "launch",
+       "mainClass": "dev.crypto.ai.AiAssistantApplication",
+       "projectName": "ai-assistance-service",
+       "vmArgs": "-Dspring.profiles.active=default",
+       "cwd": "${workspaceFolder}/ai-assistant-service"
+     } 
+  ]
+}

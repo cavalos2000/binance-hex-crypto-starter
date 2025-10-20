@@ -1,0 +1,41 @@
+# Maven
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+release.properties
+
+# IDEs
+*.iml
+.idea/
+*.ipr
+*.iws
+.project
+.classpath
+.settings/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Node/Frontend (if added later)
+node_modules/
+dist/
+
+# Coverage
+jacoco.exec
+.site/
+
+# Docker
+*.env
+.env*
+*/.env
+!.env.example
+
+# Others
+*.swp
+*.swo
+*~

@@ -1,0 +1,10 @@
+.git
+.gitignore
+.idea
+.vscode
+target
+**/target
+**/.DS_Store
+observability/docker-compose.yml
+observability/otel-config.yaml
+observability/prometheus.yml

@@ -1,0 +1,24 @@
+server:
+  port: 8081
+spring:
+  application.name: marketdata-service
+management.endpoints.web.exposure.include: health,info,prometheus
+binance:
+  base: ${BINANCE_BASE_URL:https://testnet.binance.vision}
+  ws-base: ${BINANCE_WS_BASE:wss://stream.testnet.binance.vision/ws}
+  api-key: ${BINANCE_API_KEY:}
+  api-secret: ${BINANCE_API_SECRET:}
+  connect-timeout: ${BINANCE_CONNECT_TIMEOUT:3s}
+  read-timeout: ${BINANCE_READ_TIMEOUT:5s}
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka/}
+  instance:
+    hostname: ${EUREKA_INSTANCE_HOSTNAME:marketdata-service}
+    instance-id: ${spring.application.name}:${server.port:${SERVER_PORT:8081}}

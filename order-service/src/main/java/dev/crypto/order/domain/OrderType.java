@@ -1,0 +1,16 @@
+package dev.crypto.order.domain;
+
+
+public enum OrderType {
+  LIMIT,
+  MARKET,
+  STOP_LOSS,
+  STOP_LOSS_LIMIT,
+  TAKE_PROFIT,
+  TAKE_PROFIT_LIMIT,
+  LIMIT_MAKER,
+  STOP,
+  STOP_MARKET,
+  TAKE_PROFIT_MARKET,
+  TRAILING_STOP_MARKET
+}

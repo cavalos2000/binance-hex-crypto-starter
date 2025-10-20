@@ -1,0 +1,9 @@
+{
+  "type": "java",
+  "name": "AI Assistant Service",
+  "request": "launch",
+  "mainClass": "dev.crypto.ai.AiAssistantApplication",
+  "projectName": "ai-assistant-service",
+  "cwd": "${workspaceFolder}/ai-assistant-service",
+  "vmArgs": "-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:56804"
+}

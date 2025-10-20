@@ -1,0 +1,35 @@
+server:
+  port: 8083
+spring:
+  application.name: account-service
+management.endpoints.web.exposure.include: health,info,prometheus
+binance:
+  base: ${BINANCE_BASE_URL:https://testnet.binance.vision}
+  ws-base: ${BINANCE_WS_BASE:wss://stream.testnet.binance.vision/ws}
+  api-key: ${BINANCE_API_KEY:}
+  api-secret: ${BINANCE_API_SECRET:}
+  connect-timeout: ${BINANCE_CONNECT_TIMEOUT:3s}
+  read-timeout: ${BINANCE_READ_TIMEOUT:5s}
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      binanceAccount:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 2
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka/}
+  instance:
+    hostname: ${EUREKA_INSTANCE_HOSTNAME:account-service}
+    instance-id: ${spring.application.name}:${server.port:${SERVER_PORT:8083}}

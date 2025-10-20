@@ -1,0 +1,26 @@
+server:
+  port: 8084
+spring:
+  application.name: ai-assistant-service
+  ai:
+    openai:
+      api-key: ${OPENAI_API_KEY:}
+      embedding:
+        options:
+          model: text-embedding-3-small
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+management.endpoints.web.exposure.include: health,info,prometheus
+order:
+  service:
+    base-url: ${ORDER_SERVICE_URL:http://api-gateway:${API_GATEWAY_PORT:8085}}
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka/}
+  instance:
+    hostname: ${EUREKA_INSTANCE_HOSTNAME:ai-assistant-service}
+    instance-id: ${spring.application.name}:${server.port:${SERVER_PORT:8084}}
