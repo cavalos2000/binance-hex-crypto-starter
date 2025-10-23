@@ -1,20 +1,20 @@
 package dev.crypto.order.application.port.in;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import dev.crypto.order.application.dto.AllOrdersRequest;
-import dev.crypto.order.application.dto.CancelAllOrdersRequest;
-import dev.crypto.order.application.dto.CancelOrderRequest;
-import dev.crypto.order.application.dto.OpenOrdersRequest;
-import dev.crypto.order.application.dto.OrderStatusRequest;
-import dev.crypto.order.application.dto.PlaceOrderRequest;
+import dev.crypto.order.domain.command.CancelAllOrdersCommand;
+import dev.crypto.order.domain.command.CancelOrderCommand;
+import dev.crypto.order.domain.command.PlaceOrderIntent;
+import dev.crypto.order.domain.query.AllOrdersQuery;
+import dev.crypto.order.domain.query.OpenOrdersQuery;
+import dev.crypto.order.domain.query.OrderStatusQuery;
 import reactor.core.publisher.Mono;
 
 public interface OrderTradingUseCase {
-  Mono<JsonNode> testOrder(PlaceOrderRequest request);
-  Mono<JsonNode> placeOrder(PlaceOrderRequest request);
-  Mono<JsonNode> cancelOrder(CancelOrderRequest request);
-  Mono<JsonNode> cancelAllOrders(CancelAllOrdersRequest request);
-  Mono<JsonNode> orderStatus(OrderStatusRequest request);
-  Mono<JsonNode> openOrders(OpenOrdersRequest request);
-  Mono<JsonNode> allOrders(AllOrdersRequest request);
+  Mono<JsonNode> testOrder(PlaceOrderIntent intent);
+  Mono<JsonNode> placeOrder(PlaceOrderIntent intent);
+  Mono<JsonNode> cancelOrder(CancelOrderCommand command);
+  Mono<JsonNode> cancelAllOrders(CancelAllOrdersCommand command);
+  Mono<JsonNode> orderStatus(OrderStatusQuery query);
+  Mono<JsonNode> openOrders(OpenOrdersQuery query);
+  Mono<JsonNode> allOrders(AllOrdersQuery query);
 }

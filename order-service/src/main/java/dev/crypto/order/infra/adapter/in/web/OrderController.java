@@ -7,7 +7,14 @@ import dev.crypto.order.application.dto.CancelOrderRequest;
 import dev.crypto.order.application.dto.OpenOrdersRequest;
 import dev.crypto.order.application.dto.OrderStatusRequest;
 import dev.crypto.order.application.dto.PlaceOrderRequest;
+import dev.crypto.order.application.mapper.OrderCommandMapper;
 import dev.crypto.order.application.port.in.OrderTradingUseCase;
+import dev.crypto.order.domain.command.CancelAllOrdersCommand;
+import dev.crypto.order.domain.command.CancelOrderCommand;
+import dev.crypto.order.domain.command.PlaceOrderIntent;
+import dev.crypto.order.domain.query.AllOrdersQuery;
+import dev.crypto.order.domain.query.OpenOrdersQuery;
+import dev.crypto.order.domain.query.OrderStatusQuery;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
@@ -28,25 +35,31 @@ import reactor.core.publisher.Mono;
 public class OrderController {
 
   private final OrderTradingUseCase tradingUseCase;
+  private final OrderCommandMapper commandMapper;
 
   @PostMapping(path = "/test", consumes = MediaType.APPLICATION_JSON_VALUE)
   public Mono<JsonNode> testOrder(@RequestBody @Valid PlaceOrderRequest request) {
-    return tradingUseCase.testOrder(request);
+    PlaceOrderIntent intent = commandMapper.toPlaceOrderIntent(request);
+    return tradingUseCase.testOrder(intent);
   }
 
   @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
   public Mono<JsonNode> placeOrder(@RequestBody @Valid PlaceOrderRequest request) {
-    return tradingUseCase.placeOrder(request);
+    PlaceOrderIntent intent = commandMapper.toPlaceOrderIntent(request);
+    return tradingUseCase.placeOrder(intent);
   }
 
   @DeleteMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
   public Mono<JsonNode> cancelOrder(@RequestBody @Valid CancelOrderRequest request) {
-    return tradingUseCase.cancelOrder(request);
+    request.validateIdentifiers();
+    CancelOrderCommand command = commandMapper.toCancelOrderCommand(request);
+    return tradingUseCase.cancelOrder(command);
   }
 
   @DeleteMapping(path = "/all", consumes = MediaType.APPLICATION_JSON_VALUE)
   public Mono<JsonNode> cancelAll(@RequestBody @Valid CancelAllOrdersRequest request) {
-    return tradingUseCase.cancelAllOrders(request);
+    CancelAllOrdersCommand command = commandMapper.toCancelAllOrdersCommand(request);
+    return tradingUseCase.cancelAllOrders(command);
   }
 
   @GetMapping
@@ -57,14 +70,17 @@ public class OrderController {
       @RequestParam(name = "recvWindow", required = false) Long recvWindow) {
     OrderStatusRequest request = new OrderStatusRequest(symbol, orderId, origClientOrderId, recvWindow);
     request.validateIdentifiers();
-    return tradingUseCase.orderStatus(request);
+    OrderStatusQuery query = commandMapper.toOrderStatusQuery(request);
+    return tradingUseCase.orderStatus(query);
   }
 
   @GetMapping("/open")
   public Mono<JsonNode> openOrders(
       @RequestParam(name = "symbol", required = false) String symbol,
       @RequestParam(name = "recvWindow", required = false) Long recvWindow) {
-    return tradingUseCase.openOrders(new OpenOrdersRequest(symbol, recvWindow));
+    OpenOrdersRequest request = new OpenOrdersRequest(symbol, recvWindow);
+    OpenOrdersQuery query = commandMapper.toOpenOrdersQuery(request);
+    return tradingUseCase.openOrders(query);
   }
 
   @GetMapping("/all")
@@ -76,6 +92,7 @@ public class OrderController {
       @RequestParam(name = "limit", required = false) Integer limit,
       @RequestParam(name = "recvWindow", required = false) Long recvWindow) {
     AllOrdersRequest request = new AllOrdersRequest(symbol, orderId, startTime, endTime, limit, recvWindow);
-    return tradingUseCase.allOrders(request);
+    AllOrdersQuery query = commandMapper.toAllOrdersQuery(request);
+    return tradingUseCase.allOrders(query);
   }
 }
