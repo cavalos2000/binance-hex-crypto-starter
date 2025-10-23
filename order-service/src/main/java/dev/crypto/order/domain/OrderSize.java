@@ -37,11 +37,20 @@ public final class OrderSize {
     return amount.stripTrailingZeros().toPlainString();
   }
 
+  public int fractionDigits() {
+    BigDecimal normalized = amount.stripTrailingZeros();
+    return normalized.scale() < 0 ? 0 : normalized.scale();
+  }
+
   private static BigDecimal validate(BigDecimal value, String field) {
     Objects.requireNonNull(value, field + " cannot be null");
     if (value.signum() <= 0) {
       throw new IllegalArgumentException(field + " must be positive");
     }
-    return value.setScale(16, RoundingMode.HALF_UP);
+    BigDecimal normalized = value.stripTrailingZeros();
+    if (normalized.scale() < 0) {
+      normalized = normalized.setScale(0, RoundingMode.UNNECESSARY);
+    }
+    return normalized;
   }
 }

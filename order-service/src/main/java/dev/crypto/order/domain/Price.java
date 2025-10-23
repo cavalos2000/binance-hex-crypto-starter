@@ -1,7 +1,6 @@
 package dev.crypto.order.domain;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.Objects;
 
 /**
@@ -20,7 +19,11 @@ public final class Price {
     if (value.signum() <= 0) {
       throw new IllegalArgumentException("price must be positive");
     }
-    return new Price(value.setScale(16, RoundingMode.HALF_UP));
+    BigDecimal normalized = value.stripTrailingZeros();
+    if (normalized.scale() < 0) {
+      normalized = normalized.setScale(0);
+    }
+    return new Price(normalized);
   }
 
   public BigDecimal value() {
@@ -34,5 +37,10 @@ public final class Price {
   @Override
   public String toString() {
     return value.toPlainString();
+  }
+
+  public int fractionDigits() {
+    BigDecimal normalized = value.stripTrailingZeros();
+    return normalized.scale() < 0 ? 0 : normalized.scale();
   }
 }

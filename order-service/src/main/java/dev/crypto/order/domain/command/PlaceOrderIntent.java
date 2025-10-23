@@ -7,6 +7,7 @@ import dev.crypto.order.domain.OrderSizeType;
 import dev.crypto.order.domain.OrderType;
 import dev.crypto.order.domain.Price;
 import dev.crypto.order.domain.Symbol;
+import dev.crypto.order.domain.SymbolRulesRegistry;
 import dev.crypto.order.domain.TimeInForce;
 
 import java.time.Duration;
@@ -67,5 +68,8 @@ public record PlaceOrderIntent(
         throw new IllegalArgumentException("recvWindow must be positive");
       }
     });
+
+    SymbolRulesRegistry.rulesFor(symbol)
+        .validate(type, size, limitPrice, stopPrice);
   }
 }
