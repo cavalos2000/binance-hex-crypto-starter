@@ -1,8 +1,10 @@
 package dev.crypto.account.application.port.out;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import dev.crypto.account.domain.AccountBalanceSnapshot;
+import dev.crypto.account.domain.command.RefreshAccountBalanceCommand;
 import reactor.core.publisher.Mono;
 
 public interface BinanceAccountPort {
-  Mono<JsonNode> fetchBalances();
+
+  Mono<AccountBalanceSnapshot> fetchBalances(RefreshAccountBalanceCommand command);
 }
