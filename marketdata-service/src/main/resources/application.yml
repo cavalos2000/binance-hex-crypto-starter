@@ -2,7 +2,17 @@ server:
   port: 8081
 spring:
   application.name: marketdata-service
-management.endpoints.web.exposure.include: health,info,prometheus
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  tracing:
+    sampling:
+      probability: 1.0
+  otlp:
+    tracing:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
 binance:
   base: ${BINANCE_BASE_URL:https://testnet.binance.vision}
   ws-base: ${BINANCE_WS_BASE:wss://stream.testnet.binance.vision/ws}
