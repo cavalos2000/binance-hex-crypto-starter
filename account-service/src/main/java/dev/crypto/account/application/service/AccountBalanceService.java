@@ -13,7 +13,6 @@ import dev.crypto.account.domain.query.AccountBalancesQuery;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import io.micrometer.tracing.Span;
-import io.micrometer.tracing.SpanInScope;
 import io.micrometer.tracing.Tracer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -79,7 +78,7 @@ public class AccountBalanceService implements AccountBalanceUseCase {
               incrementError("refreshBalances", error);
             })
             .doFinally(signalType -> finalizeObservation(sample, span, "refreshBalances", result.get(), "binance", signalType)),
-        SpanInScope::close
+        Tracer.SpanInScope::close
     );
   }
 
@@ -109,7 +108,7 @@ public class AccountBalanceService implements AccountBalanceUseCase {
               incrementError("currentBalances", error);
             })
             .doFinally(signal -> finalizeObservation(sample, span, "currentBalances", result.get(), source.get(), signal)),
-        SpanInScope::close
+        Tracer.SpanInScope::close
     );
   }
 

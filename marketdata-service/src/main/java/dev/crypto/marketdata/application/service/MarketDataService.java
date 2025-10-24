@@ -13,7 +13,6 @@ import dev.crypto.marketdata.domain.query.MarketDataQuery;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import io.micrometer.tracing.Span;
-import io.micrometer.tracing.SpanInScope;
 import io.micrometer.tracing.Tracer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -62,7 +61,7 @@ public class MarketDataService implements MarketDataUseCase {
     return Mono.using(
         () -> tracer.withSpan(span),
         scope -> marketDataPort.fetchTicker(command)
-            .flatMap(snapshot -> cachePort.save(snapshot)
+            .flatMap(snapshot -> cachePort.save(snapshot, command.ttl())
                 .onErrorResume(ex -> {
                   log.warn("Could not cache market data for {}: {}", snapshot.symbol(), ex.getMessage());
                   return Mono.just(snapshot);
@@ -73,13 +72,19 @@ public class MarketDataService implements MarketDataUseCase {
                   return Mono.empty();
                 })
                 .thenReturn(snapshot))
-            .doOnError(error -> {
-              result.set("error");
+            .onErrorResume(error -> {
               span.error(error);
               incrementError("refreshTicker", error);
+              source.set("cache");
+              MarketDataQuery fallbackQuery = mapper.toQuery(command.symbol(), true);
+              return cachePort.findLatest(fallbackQuery)
+                  .doOnSuccess(snapshot -> result.set("fallback"))
+                  .switchIfEmpty(Mono.error(new IllegalStateException(
+                      "No cached ticker available for " + command.symbol(), error)));
             })
-            .doFinally(signal -> finalizeObservation(sample, span, "refreshTicker", result.get(), "binance", signal)),
-        SpanInScope::close
+            .doOnError(error -> result.set("error"))
+            .doFinally(signal -> finalizeObservation(sample, span, "refreshTicker", result.get(), source.get(), signal)),
+        Tracer.SpanInScope::close
     );
   }
 
@@ -105,7 +110,7 @@ public class MarketDataService implements MarketDataUseCase {
               incrementError("currentTicker", error);
             })
             .doFinally(signal -> finalizeObservation(sample, span, "currentTicker", result.get(), source.get(), signal)),
-        SpanInScope::close
+        Tracer.SpanInScope::close
     );
   }
 
