@@ -101,7 +101,7 @@ services:
   account-service:
     build:
       context: .
-      dockerfile: account-service/Dockerfile
+      dockerfile: account-service/Dockerfile   # <- CORREGIDO: ahora está dentro de 'build'
     image: crypto/account-service:local
     environment:
       SPRING_DATA_MONGODB_URI: mongodb://mongo:27017/crypto
@@ -184,19 +184,9 @@ services:
     restart: unless-stopped
 
   otel-collector:
-    image: otel/opentelemetry-collector:0.105.0
+    image: otel/opentelemetry-collector-contrib:0.105.0   # <- CAMBIO: core -> contrib
     depends_on:
-      eureka-service:
-        condition: service_started
-      marketdata-service:
-        condition: service_started
-      order-service:
-        condition: service_started
-      account-service:
-        condition: service_started
-      ai-assistant-service:
-        condition: service_started
-      api-gateway:
+      tempo:
         condition: service_started
     volumes:
       - ./observability/otel-config.yaml:/etc/otelcol/config.yaml:ro
@@ -205,6 +195,7 @@ services:
       - "4317:4317"
       - "4318:4318"
       - "9464:9464"
+      - "13133:13133"
     restart: unless-stopped
 
   tempo:

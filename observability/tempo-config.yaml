@@ -23,33 +23,33 @@ metrics_generator:
       source: tempo
   storage:
     path: /var/tempo/generator
+  traces_storage:
+    path: /var/tempo/generator/traces
   ring:
     kvstore:
       store: inmemory
-  processors:
-    - spanmetrics
 
 overrides:
-  metrics_generator_processors: [spanmetrics]
+  defaults:
+    read:
+      max_search_duration: 24h
+    metrics_generator:
+      processors: [span-metrics]
 
 querier:
   frontend_worker:
     frontend_address: tempo:9095
 
 query_frontend:
-  search:
+  metrics:
     query_backend_after: 0s
     concurrent_jobs: 200
     target_bytes_per_job: 1048576
   trace_by_id:
-    num_traces: 100
+    query_shards: 100
 
 storage:
   trace:
     backend: local
     local:
       path: /var/tempo/traces
-
-search:
-  enabled: true
-  max_duration: 24h

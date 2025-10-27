@@ -58,6 +58,7 @@ public class MarketDataService implements MarketDataUseCase {
         .tag("operation", "refreshTicker")
         .start();
     AtomicReference<String> result = new AtomicReference<>("success");
+    AtomicReference<String> source = new AtomicReference<>("exchange");
     return Mono.using(
         () -> tracer.withSpan(span),
         scope -> marketDataPort.fetchTicker(command)

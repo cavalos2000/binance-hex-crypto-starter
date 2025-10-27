@@ -80,29 +80,29 @@ graph LR
 3. Commit `.env.example`, but **never** commit files with real secrets.
 
 ## First Run (build + compose)
-1. Empaqueta los módulos para calentar `target/` y la caché local:
+1. Package the modules once to warm up `target/` and the local cache:
    ```bash
    mvn -T 1C -DskipTests clean package
    ```
-2. Construye las imágenes Docker (BuildKit + caché Maven dentro del contenedor):
+2. Build the Docker images (BuildKit + Maven cache inside the container):
    ```bash
    ./scripts/build-images.sh
    ```
-3. Levanta el stack (usa `.env.local` por defecto):
+3. Bring the stack up (uses `.env.local` by default):
    ```bash
    ./scripts/start-stack.sh
-   # o con otra env
+   # or with another env file
    ./scripts/start-stack.sh --env-file prod.env
    ```
 
-### Ciclo diario / cambios de código
-- Si tocas Java y querés refrescar las imágenes rápidamente:
+### Daily cycle / code changes
+- If you touch Java code and need to refresh the images quickly:
   ```bash
-  mvn -T 1C -DskipTests package   # opcional: sólo cuando el código cambió
-  ./scripts/build-images.sh       # recompila en paralelo usando BuildKit
-  ./scripts/start-stack.sh        # recrea contenedores con las nuevas imágenes
+  mvn -T 1C -DskipTests package   # optional: only when the code changed
+  ./scripts/build-images.sh       # rebuilds in parallel using BuildKit
+  ./scripts/start-stack.sh        # recreates containers with the new images
   ```
-- `build-images.sh` ejecuta `docker compose build --parallel` con `DOCKER_BUILDKIT=1`, reutilizando el caché de Maven (`RUN --mount=type=cache` en los Dockerfiles) y evitando descargar dependencias en cada build.
+- `build-images.sh` runs `docker compose build --parallel` with `DOCKER_BUILDKIT=1`, reusing the Maven cache (`RUN --mount=type=cache` in the Dockerfiles) so dependencies are not downloaded on every build.
 
 The script runs `docker compose --env-file <file> up -d` and starts:
 - MongoDB (`localhost:27017`)
