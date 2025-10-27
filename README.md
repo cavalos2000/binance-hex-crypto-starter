@@ -79,19 +79,30 @@ graph LR
    ```
 3. Commit `.env.example`, but **never** commit files with real secrets.
 
-## Build the Project
-```bash
-mvn -T 1C -DskipTests clean package
-```
+## First Run (build + compose)
+1. Empaqueta los módulos para calentar `target/` y la caché local:
+   ```bash
+   mvn -T 1C -DskipTests clean package
+   ```
+2. Construye las imágenes Docker (BuildKit + caché Maven dentro del contenedor):
+   ```bash
+   ./scripts/build-images.sh
+   ```
+3. Levanta el stack (usa `.env.local` por defecto):
+   ```bash
+   ./scripts/start-stack.sh
+   # o con otra env
+   ./scripts/start-stack.sh --env-file prod.env
+   ```
 
-## Start the Full Stack with Docker
-```bash
-# Uses .env.local by default
-./scripts/start-stack.sh
-
-# Or provide a different env file
-./scripts/start-stack.sh --env-file prod.env
-```
+### Ciclo diario / cambios de código
+- Si tocas Java y querés refrescar las imágenes rápidamente:
+  ```bash
+  mvn -T 1C -DskipTests package   # opcional: sólo cuando el código cambió
+  ./scripts/build-images.sh       # recompila en paralelo usando BuildKit
+  ./scripts/start-stack.sh        # recrea contenedores con las nuevas imágenes
+  ```
+- `build-images.sh` ejecuta `docker compose build --parallel` con `DOCKER_BUILDKIT=1`, reutilizando el caché de Maven (`RUN --mount=type=cache` en los Dockerfiles) y evitando descargar dependencias en cada build.
 
 The script runs `docker compose --env-file <file> up -d` and starts:
 - MongoDB (`localhost:27017`)
